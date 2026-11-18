@@ -72,9 +72,3 @@ Names only; keep values in `.env`.
   - `localfin-finance-invariants` — amount/kind, reference, tag, bulk rules
   - `localfin-categorization` — prepare → `judge_batch` → apply-judgments loop, lookup tiers, acceptance rules
   - `localfin-workflows` — budget setup, messy capture, search/correction
-
-## OMP notes
-
-- Use repo-local commands above and package scripts as the source of truth.
-- Do not read or modify `docs/scratchpad.md`.
-- Do not commit `data/*.db*`, logs, `dist/`, or generated cache artifacts.
