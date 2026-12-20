@@ -52,3 +52,35 @@ void test("category lookup: exact same-account tier first, then merchant key acr
     source: "exact",
   });
 });
+
+void test("category lookup: merchant key prefers the same account's history", async (t) => {
+  await useTempDatabase(t);
+  const brokerage = createAccount({ name: "Fidelity Brokerage", type: "asset" });
+  const roth = createAccount({ name: "Fidelity Roth IRA", type: "asset" });
+  const other = createCategory({ name: "Other income", type: "income" });
+  const brokerageGain = createSubcategory({ name: "Brokerage appre.", category_id: other.id });
+  const rothGain = createSubcategory({ name: "Roth appre.", category_id: other.id });
+  const add = (accountId: string, name: string, subcategoryId: string, date: string): void => {
+    createTransaction({ account_id: accountId, date, name, amount: 5, kind: "income", subcategory_id: subcategoryId });
+  };
+
+  for (const date of ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06"]) {
+    add(brokerage.id, "DIVIDEND RECEIVED VANGUARD BND (Cash)", brokerageGain.id, date);
+  }
+  const fund = "DIVIDEND RECEIVED AVANTIS ALL EQUITY MARKETS ETF (AVGE) (Cash)";
+  // Under 3 same-account rows: falls back to every account.
+  add(roth.id, "DIVIDEND RECEIVED FIDELITY SPAXX (Cash)", rothGain.id, "2026-01-07");
+  assert.deepEqual(createCategoryLookup()(fund, roth.id, "income"), {
+    subcategoryId: brokerageGain.id,
+    source: "merchant",
+  });
+
+  // Three same-account rows decide for that account, outweighing the other account.
+  add(roth.id, "DIVIDEND RECEIVED FIDELITY SPAXX (Cash)", rothGain.id, "2026-01-08");
+  add(roth.id, "DIVIDEND RECEIVED ISHARES AOR (Cash)", rothGain.id, "2026-01-09");
+  assert.deepEqual(createCategoryLookup()(fund, roth.id, "income"), { subcategoryId: rothGain.id, source: "merchant" });
+  assert.deepEqual(createCategoryLookup()(fund, brokerage.id, "income"), {
+    subcategoryId: brokerageGain.id,
+    source: "merchant",
+  });
+});
