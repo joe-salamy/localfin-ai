@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily LocalFin SimpleFIN import
+
+[Timer]
+# Off the top of the hour, as the Bridge asks; Persistent catches up after the laptop was off.
+OnCalendar=*-*-* 07:17
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

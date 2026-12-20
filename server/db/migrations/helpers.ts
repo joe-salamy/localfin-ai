@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { SIMPLEFIN_TRANSACTIONS_DDL } from "./011-simplefin-transactions.js";
 
 function tableExists(database: Database.Database, tableName: string): boolean {
   return Boolean(
@@ -56,7 +57,9 @@ function preserveTransactionDependents(database: Database.Database): string[] {
   const dependents = dependentTransactionTables(database);
   const unknown = dependents.filter(
     (name) =>
-      name !== "transaction_tags" && name !== "suspect_transaction_findings",
+      name !== "transaction_tags" &&
+      name !== "suspect_transaction_findings" &&
+      name !== "simplefin_transactions",
   );
   if (unknown.length > 0) {
     throw new Error(
@@ -78,6 +81,13 @@ function preserveTransactionDependents(database: Database.Database): string[] {
                reason_codes_json, evidence_json, created_at, updated_at
         FROM suspect_transaction_findings;
       DROP TABLE suspect_transaction_findings;
+    `);
+  }
+  if (dependents.includes("simplefin_transactions")) {
+    database.exec(`
+      CREATE TEMP TABLE saved_simplefin_transactions AS
+        SELECT simplefin_id, simplefin_account_id, transaction_id, link, created_at FROM simplefin_transactions;
+      DROP TABLE simplefin_transactions;
     `);
   }
   return dependents;
@@ -121,6 +131,13 @@ function restoreTransactionDependents(
       CREATE INDEX idx_suspect_findings_run ON suspect_transaction_findings(scan_run_id);
       CREATE INDEX idx_suspect_findings_transaction ON suspect_transaction_findings(transaction_id);
       CREATE INDEX idx_suspect_findings_status ON suspect_transaction_findings(status);
+    `);
+  }
+  if (dependents.includes("simplefin_transactions")) {
+    database.exec(`
+      ${SIMPLEFIN_TRANSACTIONS_DDL}
+      INSERT INTO simplefin_transactions SELECT * FROM temp.saved_simplefin_transactions;
+      DROP TABLE temp.saved_simplefin_transactions;
     `);
   }
 }

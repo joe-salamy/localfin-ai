@@ -1,0 +1,12 @@
+# Install (user units):
+#   systemctl --user link ~/Code/localfin-ai/ops/systemd/localfin-simplefin.service
+#   systemctl --user enable --now ~/Code/localfin-ai/ops/systemd/localfin-simplefin.timer
+# Check: systemctl --user list-timers localfin-simplefin.timer; journalctl --user -u localfin-simplefin
+[Unit]
+Description=LocalFin SimpleFIN transaction import
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Code/localfin-ai
+Environment=PATH=%h/.local/node24/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/node24/bin/npm run -s ingest:simplefin

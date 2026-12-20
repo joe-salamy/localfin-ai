@@ -39,6 +39,7 @@ npm run taxonomy:export -- <out.fods>
 npm run taxonomy:apply -- <edited.fods> [--dry-run]
 npm run ingest:downloads -- [--dir ~/Downloads] [--dry-run]
 npm run ingest:csv -- --file <abs path> --account <name> [--out review.fods] [--dry-run]
+npm run ingest:simplefin -- [--since YYYY-MM-DD] [--dry-run]           # SimpleFIN feed; SIMPLEFIN_ACCESS_URL in .env
 ```
 
 The default database path is `data/budget.db`; override with `LOCALFIN_DB_PATH` or `LOCALFIN_DATA_DIR`. Audit log: `logs/jsonl/audit-YYYY-MM-DD.jsonl`.

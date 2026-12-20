@@ -1,0 +1,8 @@
+[
+  { "mask": "0726", "account": "U.S. Bank Smartly Checking", "date": "posted" },
+  { "mask": "8067", "account": "U.S. Bank Altitude Connect", "date": "posted" },
+  { "mask": "4466", "account": "Chase Sapphire Preferred", "date": "transacted" },
+  { "mask": "1412", "account": "Discover it Student Cash Back", "date": "posted" },
+  { "mask": "9059", "account": "Fidelity Roth IRA", "date": "posted", "actions": "fidelity" },
+  { "mask": "8630", "account": "Fidelity Brokerage", "date": "posted", "actions": "fidelity" }
+]

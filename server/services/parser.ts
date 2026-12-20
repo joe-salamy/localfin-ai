@@ -43,8 +43,32 @@ function detectBankProfile(headers: string[]): BankProfileId | null {
   }
   return null;
 }
-const TRANSFER_NAME_PATTERN =
-  /\b(?:transfer|online transfer|credit card payment|payment thank you|internet payment|mobile payment|web authorized pmt|mobile banking payment|autopay|ach payment|card payment|payment received|payment posted)\b/i;
+export const TRANSFER_NAME_PATTERN =
+  /\b(?:transfer|online transfer|credit card payment|payment thank you|internet payment|mobile payment|mobile pymt|web authorized pmt|mobile banking payment|autopay|ach payment|card payment|payment received|payment posted)\b/i;
+
+/** Kind of a Fidelity history Action (CSV "Action" or feed description); null when unrecognized. */
+export function fidelityActionKind(action: string): TransactionKind | null {
+  const actionNorm = action.trim().toLowerCase();
+  if (actionNorm.startsWith("reinvestment")) return "transfer";
+  if (actionNorm.startsWith("dividend received")) return "income";
+  if (actionNorm.startsWith("you bought")) return actionNorm.includes("(cash)") ? "transfer" : "expense";
+  if (actionNorm.startsWith("you sold")) return actionNorm.includes("(cash)") ? "transfer" : "income";
+  if (
+    actionNorm.startsWith("electronic funds transfer paid") ||
+    actionNorm.startsWith("electronic funds transfer received") ||
+    actionNorm.startsWith("transfer of assets acat") ||
+    actionNorm.startsWith("cash contribution") ||
+    actionNorm.startsWith("journaled") ||
+    actionNorm.startsWith("transferred to") ||
+    // Sweeps between the core money market and cash.
+    actionNorm.startsWith("redemption from core account") ||
+    actionNorm.startsWith("purchase into core account")
+  ) {
+    return "transfer";
+  }
+  if (actionNorm.includes("margin interest") || actionNorm.includes("transaction costs")) return "expense";
+  return null;
+}
 
 function parseCsvLine(line: string): string[] {
   const fields: string[] = [];
@@ -147,7 +171,7 @@ function parseAmount(raw: string): number {
 const PREFIX_PATTERN = /^(?:POS|ACH|CHECK|DEBIT|CREDIT|PURCHASE)\s+/i;
 const TRAILING_REF_PATTERN = /\s+\d{6,}$/;
 
-function cleanName(raw: string): string {
+export function cleanName(raw: string): string {
   let name = decodeHtmlEntities(raw).trim();
   // Collapse whitespace
   name = name.replace(/\s+/g, " ");
@@ -344,28 +368,8 @@ export function parseStatement(
         }
       }
     } else if (resolvedProfile === "fidelity") {
-      const actionNorm = discriminatorRaw.trim().toLowerCase();
-      if (actionNorm.startsWith("reinvestment")) {
-        kind = "transfer";
-      } else if (actionNorm.startsWith("dividend received")) {
-        kind = "income";
-      } else if (actionNorm.startsWith("you bought")) {
-        kind = actionNorm.includes("(cash)") ? "transfer" : "expense";
-      } else if (actionNorm.startsWith("you sold")) {
-        kind = actionNorm.includes("(cash)") ? "transfer" : "income";
-      } else if (
-        actionNorm.startsWith("electronic funds transfer paid") ||
-        actionNorm.startsWith("transfer of assets acat") ||
-        actionNorm.startsWith("cash contribution") ||
-        actionNorm.startsWith("journaled") ||
-        actionNorm.startsWith("transferred to")
-      ) {
-        kind = "transfer";
-      } else if (actionNorm.startsWith("electronic funds transfer received")) {
-        kind = "transfer";
-      } else if (actionNorm.includes("margin interest") || actionNorm.includes("transaction costs")) {
-        kind = "expense";
-      } else {
+      kind = fidelityActionKind(discriminatorRaw);
+      if (kind === null) {
         failedLines++;
         if (failedLines <= 5) {
           errors.push(

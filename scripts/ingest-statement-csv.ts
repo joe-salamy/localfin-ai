@@ -8,6 +8,7 @@ import { localIsoDate, localTimeCompact } from "../server/services/dates.js";
 import { parseStatement } from "../server/services/parser.js";
 import { bulkCreateTransactions } from "../server/services/transactions/create.js";
 import { createCategoryLookup } from "../server/services/transactions/lookup.js";
+import { matchExistingRows } from "../server/services/transactions/feed-links.js";
 import type { Account, CreateTransactionData, ParsedStatementRow } from "../shared/contracts/index.js";
 import { isIsoDate } from "../shared/validation.js";
 import { exportCategorizeOds } from "./export-categorize-ods.js";
@@ -151,6 +152,8 @@ export interface IngestStats {
   skipped: number;
   zeroAmount: number;
   lookup: { exact: number; merchant: number };
+  /** Rows skipped because the SimpleFIN feed already imported them. */
+  feedCovered: number;
   /** Income/expense rows left without a subcategory. */
   needsCategory: number;
   /** Ids of those rows; empty on a dry run. */
@@ -162,6 +165,7 @@ export interface IngestStats {
 function planStatement(account: Account, text: string): {
   profile: string | null;
   duplicates: ParsedStatementRow[];
+  feedCovered: number;
   built: TransactionPayloads;
 } {
   const parsed = parseStatement(text, account.id);
@@ -169,15 +173,25 @@ function planStatement(account: Account, text: string): {
   const unknownFormat = parsed.errors.find((e) => e.startsWith("Unknown CSV format"));
   if (unknownFormat !== undefined) throw new Error(unknownFormat);
   const duplicates = parsed.transactions.filter((t) => t.isDuplicate);
-  const candidates = parsed.transactions.filter((t) => !t.isDuplicate);
-  return { profile: parsed.format, duplicates, built: buildTransactionPayloads(candidates, account.id) };
+  const fresh = parsed.transactions.filter((t) => !t.isDuplicate);
+  // Feed rows carry different names and dates than the statement, so the
+  // exact duplicate check above misses them.
+  const feedMatches = matchExistingRows(account.id, fresh, "simplefin");
+  const candidates = fresh.filter((_, i) => feedMatches[i] == null);
+  return {
+    profile: parsed.format,
+    duplicates,
+    feedCovered: fresh.length - candidates.length,
+    built: buildTransactionPayloads(candidates, account.id),
+  };
 }
 
 export function formatIngestStats(stats: IngestStats): string {
   const created = stats.dryRun ? `would create ${stats.created}` : `created ${stats.created}`;
+  const feed = stats.feedCovered > 0 ? `, already from SimpleFIN ${stats.feedCovered}` : "";
   return (
     `[${stats.accountName}] ${created} (lookup: ${stats.lookup.exact} exact, ${stats.lookup.merchant} merchant; ` +
-    `${stats.needsCategory} need category), duplicates ${stats.duplicates.length}, ` +
+    `${stats.needsCategory} need category), duplicates ${stats.duplicates.length}${feed}, ` +
     `skipped ${stats.skipped}, $0 rows ${stats.zeroAmount}`
   );
 }
@@ -258,7 +272,7 @@ export async function ingestStatementCsv(
 ): Promise<IngestStats> {
   const account = resolveAccountName(accountName, getAccounts());
   const srcPath = path.resolve(file);
-  const { profile, duplicates, built } = planStatement(account, readCsvFile(srcPath));
+  const { profile, duplicates, feedCovered, built } = planStatement(account, readCsvFile(srcPath));
   const stats: IngestStats = {
     file: srcPath,
     accountName: account.name,
@@ -266,6 +280,7 @@ export async function ingestStatementCsv(
     dryRun,
     created: built.payloads.length,
     duplicates,
+    feedCovered,
     skipped: built.skipped,
     zeroAmount: built.zeroAmount,
     lookup: built.lookup,

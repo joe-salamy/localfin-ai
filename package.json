@@ -20,6 +20,7 @@
     "taxonomy:apply": "tsx scripts/apply-taxonomy-ods.ts",
     "ingest:csv": "tsx scripts/ingest-statement-csv.ts",
     "ingest:downloads": "tsx scripts/ingest-downloads.ts",
+    "ingest:simplefin": "tsx scripts/ingest-simplefin.ts",
     "typecheck": "tsc -b --pretty false",
     "build": "tsc -b",
     "lint": "eslint .",

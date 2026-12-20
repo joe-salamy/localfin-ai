@@ -9,6 +9,7 @@ import { up as up007AgentApprovalReceipts } from "./migrations/007-agent-approva
 import { up as up008DropAgentTables } from "./migrations/008-drop-agent-tables.js";
 import { up as up009DropUnusedTables } from "./migrations/009-drop-unused-tables.js";
 import { up as up010DecodeTransactionNameEntities } from "./migrations/010-decode-transaction-name-entities.js";
+import { up as up011SimplefinTransactions } from "./migrations/011-simplefin-transactions.js";
 
 interface Migration {
   version: number;
@@ -43,6 +44,7 @@ export const MIGRATIONS: readonly Migration[] = Object.freeze([
     name: "decode-transaction-name-entities",
     up: up010DecodeTransactionNameEntities,
   },
+  { version: 11, name: "simplefin-transactions", up: up011SimplefinTransactions },
 ]);
 
 export function runMigrations(
