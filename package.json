@@ -21,6 +21,7 @@
     "ingest:csv": "tsx scripts/ingest-statement-csv.ts",
     "ingest:downloads": "tsx scripts/ingest-downloads.ts",
     "ingest:simplefin": "tsx scripts/ingest-simplefin.ts",
+    "bitcoin:value": "tsx scripts/update-bitcoin-value.ts",
     "typecheck": "tsc -b --pretty false",
     "build": "tsc -b",
     "lint": "eslint .",

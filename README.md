@@ -40,6 +40,7 @@ npm run taxonomy:apply -- <edited.fods> [--dry-run]
 npm run ingest:downloads -- [--dir ~/Downloads] [--dry-run]
 npm run ingest:csv -- --file <abs path> --account <name> [--out review.fods] [--dry-run]
 npm run ingest:simplefin -- [--since YYYY-MM-DD] [--dry-run]           # SimpleFIN feed; SIMPLEFIN_ACCESS_URL in .env
+npm run bitcoin:value -- [--dry-run]                                  # mark Bitcoin to Coinbase spot; holdings in data/bitcoin-holdings.json
 ```
 
 The default database path is `data/budget.db`; override with `LOCALFIN_DB_PATH` or `LOCALFIN_DATA_DIR`. Audit log: `logs/jsonl/audit-YYYY-MM-DD.jsonl`.
@@ -67,7 +68,7 @@ Names only; keep values in `.env`.
 - `server/` — Express app, route handlers, services, SQLite schema/connection, `server/mcp` stdio server, `server/middleware/audit-log.ts`.
 - `server/routes/openapi.ts` — `GET /api/openapi.json` (and `/api/openapi`).
 - `shared/` — Zod contracts, validation, finance invariants.
-- `scripts/` — local operational scripts: `render-dashboard-html` / `render-history-html` one-time reports, `export-categorize-ods` / `apply-categorize-ods` ODS round-trip, `categorize-judge` model-categorization prepare/apply, `ingest-statement-csv` / `ingest-downloads` CSV intake (`statement-accounts.json` maps file names to accounts).
+- `scripts/` — local operational scripts: `render-dashboard-html` / `render-history-html` one-time reports, `export-categorize-ods` / `apply-categorize-ods` ODS round-trip, `categorize-judge` model-categorization prepare/apply, `ingest-statement-csv` / `ingest-downloads` CSV intake (`statement-accounts.json` maps file names to accounts), `ingest-simplefin` bank feed, `update-bitcoin-value` Bitcoin mark-to-market (monthly timer in `ops/systemd/`).
 - `.omp/skills/` — OMP skills. Read the relevant `skill://<name>` before following a repo-specific workflow:
   - `localfin-api` — REST/MCP endpoints, envelope, loopback bind
   - `localfin-finance-invariants` — amount/kind, reference, tag, bulk rules

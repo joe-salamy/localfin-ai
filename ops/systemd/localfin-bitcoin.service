@@ -1,0 +1,12 @@
+# Install (user units):
+#   systemctl --user link ~/Code/localfin-ai/ops/systemd/localfin-bitcoin.service
+#   systemctl --user enable --now ~/Code/localfin-ai/ops/systemd/localfin-bitcoin.timer
+# Check: systemctl --user list-timers localfin-bitcoin.timer; journalctl --user -u localfin-bitcoin
+[Unit]
+Description=LocalFin Bitcoin mark-to-market
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Code/localfin-ai
+Environment=PATH=%h/.local/node24/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/node24/bin/npm run -s bitcoin:value
