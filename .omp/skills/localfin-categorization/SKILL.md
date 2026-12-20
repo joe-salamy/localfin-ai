@@ -16,7 +16,7 @@ Run when the user asks to categorize new/uncategorized transactions, or right af
 `ingest:csv` / `ingest:downloads` reuse past subcategories deterministically (`createCategoryLookup`, `server/services/transactions/lookup.ts`):
 
 1. exact name on the same account, majority >= 0.6 of the last 20 (fewer than 3 rows: most recent);
-2. merchant key across all accounts (`merchantKey`, `shared/finance/merchantNames.ts`: bank boilerplate, wallet suffixes, digits stripped; first 8-16 letters compared), majority >= 0.8 of the last 20, at least 3 rows.
+2. merchant key (`merchantKey`, `shared/finance/merchantNames.ts`: bank boilerplate, wallet suffixes, digits stripped; first 8-16 letters compared), majority >= 0.8 of the last 20, at least 3 rows; uses only the row's own account when it has >= 3 matching rows (so Fidelity dividends split into Brokerage appre. / Roth appre. by account), otherwise all accounts.
 
 Only same-kind income/expense hits are reused. Do not repeat this lookup; whatever still has no subcategory goes to the model.
 
