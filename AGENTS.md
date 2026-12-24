@@ -6,6 +6,10 @@ User files go through `~/Downloads`: bank CSVs in, reports and review sheets out
 
 **Reminders:** read `data/notes.md` (gitignored, this host only) at the start of each task; act on what applies and delete items once done.
 
+## Transaction questions
+
+For questions about the user's transactions ("did I get reimbursed for X?"), query `data/budget.db` directly (read-only `better-sqlite3`; the description column is `transactions.name`). Don't use `recall`, `reflect` or other Hindsight memory.
+
 ## New transactions
 
 - Bank feed: `npm run ingest:simplefin -- --dry-run`, then without `--dry-run`. The Bridge allows only a few runs per day; a daily timer lives in `ops/systemd/`.
